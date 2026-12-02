@@ -17,13 +17,18 @@ services:
       retries: 3
 
   backend:
-    # deploy:
-    #   replicas: 3
+    deploy:
+      replicas: 3
     build:
-      context: .
-      dockerfile: Dockerfile.backend
+      context: ./api
+      dockerfile: Dockerfile
     image: lab-backend:local
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-search:
+        condition: service_healthy
 
     env_file:
       - .env
@@ -35,3 +40,45 @@ services:
       timeout: 3s
       retries: 3
       start_period: 3s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  postgres-search:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_SEARCH_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_SEARCH_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_SEARCH_DB}
+    volumes:
+      - postgres_search_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_SEARCH_USER} -d ${POSTGRES_SEARCH_DB}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  postgres_data:
+  postgres_search_data:

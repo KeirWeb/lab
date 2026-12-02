@@ -1,3 +1,11 @@
+FROM node:alpine AS web
+WORKDIR /app
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+
 FROM nginx:alpine
 COPY nginx.docker.conf /etc/nginx/nginx.conf
-COPY html/b /usr/share/nginx/html
+COPY --from=web /app/dist /usr/share/nginx/html
