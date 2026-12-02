@@ -2,7 +2,7 @@ name: deploy
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "test"]
     paths:
       - "nginx-lab/docker-compose.prod.yml"
   workflow_dispatch:
@@ -18,17 +18,22 @@ jobs:
           HOST: ${{ secrets.PROD_HOST }}
           USER: ${{ secrets.PROD_USER }}
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          REF: ${{ github.ref_name }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
-
-          scp nginx-lab/docker-compose.prod.yml "$USER@$HOST:/opt/lab/compose.yml"
-          ssh "$USER@$HOST" 'set -euo pipefail
-          cd /opt/lab
-          docker compose -f compose.yml pull
-          docker compose -f compose.yml up -d'
+          if [ "$REF" = "test" ]; then
+            DIR=/opt/lab-test
+          else
+            DIR=/opt/lab
+          fi
+          scp nginx-lab/docker-compose.prod.yml "$USER@$HOST:$DIR/compose.yml"
+          ssh "$USER@$HOST" "set -euo pipefail
+            cd $DIR
+            docker compose -f compose.yml pull
+            docker compose -f compose.yml up -d"
 
       - name: prune old lab images
         env:
