@@ -18,7 +18,7 @@ services:
     #   replicas: 3
     image: ghcr.io/keirweb/lab-backend:${IMAGE_TAG:-06ce2ce}
     restart: unless-stopped
-    mem_limit: 64m
+    mem_limit: "256m"
     depends_on:
       postgres:
         condition: service_healthy
