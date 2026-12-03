@@ -2,10 +2,11 @@ name: ci
 
 on:
   pull_request:
+    branches: ["main", "test"]
     paths-ignore:
       - "nginx-lab/docker-compose.prod.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "test"]
     paths-ignore:
       - "nginx-lab/docker-compose.prod.yml"
 
@@ -38,7 +39,12 @@ jobs:
         run: |
           SHA=${GITHUB_SHA::7}
           OWNER=${GITHUB_REPOSITORY_OWNER,,}
-          docker tag lab-nginx:local ghcr.io/$OWNER/lab-nginx:$SHA
-          docker tag lab-backend:local ghcr.io/$OWNER/lab-backend:$SHA
-          docker push ghcr.io/$OWNER/lab-nginx:$SHA
-          docker push ghcr.io/$OWNER/lab-backend:$SHA
+          if [ "$GITHUB_REF_NAME" = "test" ]; then
+            TAG=test
+          else
+            TAG=$SHA
+          fi
+          docker tag lab-nginx:local ghcr.io/$OWNER/lab-nginx:$TAG
+          docker tag lab-backend:local ghcr.io/$OWNER/lab-backend:$TAG
+          docker push ghcr.io/$OWNER/lab-nginx:$TAG
+          docker push ghcr.io/$OWNER/lab-backend:$TAG
